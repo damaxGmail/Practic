@@ -1,8 +1,12 @@
+import { getUser } from './get-user'
+import { addUser } from './add-user'
+import { createSession } from './create-session'
+
 export const server = {
     async authorize(authLogin, authPassword) {
-        const users = await fetch('http://localhost:3005/users').then((loadedUsers) => loadedUsers.json());
 
-        const user = users.find(({ login }) => login === authLogin);
+
+        const user = getUser(authLogin);
         if (!user) {
             return {
                 error: 'такой пользователь не найден',
@@ -17,22 +21,32 @@ export const server = {
             };
         }
 
-        const session = {
-            logout() {
-                Object.keys(session).forEach((key) => {
-                    delete session[key];
-                });
-            },
 
-            removeComment() {
-                console.log('Удаление комментария');
-            },
-
-        }
         return {
             error: null,
-            res: session,
+            res: createSession(user.role_id),
         };
 
     },
+
+    async register(regLogin, regPassword) {
+
+        const user = getUser(regLogin);
+
+        if (user) {
+            return {
+                error: 'такой логин уже занят',
+                res: null,
+            };
+        }
+
+        await addUser(regLogin, regPassword);
+
+        return {
+            error: null,
+            res: createSession(user.role_id),
+        };
+
+    }
+
 };
